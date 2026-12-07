@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sector-to-site-distance-calculator",
-  "compatibility_date": "2026-12-07",
+  "compatibility_date": "2026-04-01",
   "workers_dev": true,
   "preview_urls": true,
   "assets": {
