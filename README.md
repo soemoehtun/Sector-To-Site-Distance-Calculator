@@ -1,5 +1,7 @@
 # Sector To Site Distance Calculator
 
+**Live App:** https://sector-to-site-distance-calculator.soemoetun-ec.workers.dev
+
 A fast, browser-based RF engineering & GIS tool for calculating the nearest sites inside each source sector's horizontal azimuth beam, inspecting interactive maps and tabular previews, and exporting styled **KMZ** (Google Earth) or **Excel (XLSX)** reports.
 
 All file parsing, distance calculations, and exports run **100% locally in your browser** using a dedicated Go WebAssembly engine (with automatic JavaScript fallback).
