@@ -20,6 +20,7 @@ import {
 } from "@/lib/export";
 import MapView from "@/components/MapView";
 import DataPreview from "@/components/DataPreview";
+import appIconUrl from "@/assets/app-icon.png";
 import { buildBeamPolygons } from "@/lib/beam";
 import type { BeamFeature } from "@/lib/beam";
 
@@ -1316,6 +1317,13 @@ export default function App() {
           >
             <I.Menu />
           </button>
+          <img
+            src={appIconUrl}
+            alt=""
+            width={22}
+            height={22}
+            style={{ width: 22, height: 22, borderRadius: 5, flexShrink: 0, objectFit: "contain" }}
+          />
           <div className="brand-name">Sector To Site Distance</div>
         </div>
       </header>
