@@ -145,7 +145,7 @@ const TABS: { id: Tab; label: string; Icon: () => React.ReactElement }[] = [
   { id: "upload", label: "File Input", Icon: I.Upload },
   { id: "columns", label: "Fields", Icon: I.Columns },
   { id: "style", label: "Style", Icon: I.Style },
-  { id: "filter", label: "Export", Icon: I.Filter },
+  { id: "filter", label: "Export", Icon: I.Export },
 ];
 
 const EMPTY_MAPPING: ColumnMapping = { id: "", lat: "", lng: "", azimuth: "", radius: "", beamwidth: "" };
@@ -1269,14 +1269,19 @@ export default function App() {
 
 
   const handleExportXlsx = useCallback(async () => {
+    const rawName = sourceFileName || sourceData?.fileName || "";
+    const baseName = rawName.replace(/\.[^.]+$/, "").trim();
+    const xlsxFilename = baseName
+      ? `${baseName} - Sector to site distance.xlsx`
+      : "Sector to site distance.xlsx";
     await exportExcelFile(
       sitesWithNeighbors,
       distanceUnit,
       calcMethod,
-      "distances.xlsx",
+      xlsxFilename,
     );
     flash("Excel workbook exported");
-  }, [sitesWithNeighbors, distanceUnit, calcMethod, flash]);
+  }, [sourceFileName, sourceData, sitesWithNeighbors, distanceUnit, calcMethod, flash]);
 
   /* ---------------------------------------------------------- shortcuts */
   useEffect(() => {
