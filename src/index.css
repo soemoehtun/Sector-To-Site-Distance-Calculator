@@ -3205,14 +3205,41 @@ body { font-size: 11px; line-height: normal; }
   font-size: 10px;
 }
 .data-preview-search input::placeholder { color: #94a3b8; }
+.import-sample {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 32px;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--theme-field-border);
+  border-radius: 4px;
+  background: var(--theme-card);
+  color: var(--theme-accent);
+  font-size: 9px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.import-sample:hover:not(:disabled) {
+  background: #edf2f7;
+  border-color: var(--theme-accent);
+}
+.import-sample:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .data-preview-count {
   margin-left: auto;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #eef4f3;
-  color: #3b5550;
-  font-size: 10px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--theme-muted);
+  font-size: 9.5px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .data-preview-export {
@@ -3257,7 +3284,8 @@ body { font-size: 11px; line-height: normal; }
 }
 .data-preview-scroll th,
 .data-preview-scroll td {
-  padding: 8px 14px;
+  padding: 4px 12px;
+  line-height: 1.3;
   border-bottom: 1px solid #eef2f6;
   text-align: center;
   white-space: nowrap;
@@ -3269,6 +3297,7 @@ body { font-size: 11px; line-height: normal; }
   position: sticky;
   top: 0;
   z-index: 2;
+  padding: 5px 12px;
   background: #eaf2ef;
   color: #1e293b;
   font-weight: 700;
@@ -3293,7 +3322,7 @@ body { font-size: 11px; line-height: normal; }
 }
 .data-preview-scroll tbody tr:nth-child(even) { background: #f9fbfb; }
 .data-preview-scroll tbody tr:hover { background: #f0fdfa; }
-.data-preview-row-number { color: #64748b; width: 44px; font-variant-numeric: tabular-nums; }
+.data-preview-row-number { color: #64748b; width: 36px; padding: 4px 8px; font-variant-numeric: tabular-nums; }
 .data-preview-empty { padding: 18px !important; color: #94a3b8; }
 .data-preview-pagination {
   display: flex;
