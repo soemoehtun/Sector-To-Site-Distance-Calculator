@@ -128,8 +128,8 @@ button { -webkit-tap-highlight-color: transparent; }
   background: #fff;
   border-right: 1px solid #dce5e2;
   flex-direction: column;
-  flex: 0 0 clamp(320px, 20.5vw, 720px);
-  width: clamp(320px, 20.5vw, 720px);
+  flex: 0 0 clamp(340px, 20.5vw, 420px);
+  width: clamp(340px, 20.5vw, 420px);
   min-width: 0;
   display: flex;
   position: relative;
@@ -151,7 +151,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .tabs {
   border-bottom: 1px solid #e6ecea;
   flex: 0 0 52px;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   height: 52px;
   padding: 8px 12px 7px;
@@ -1566,8 +1566,8 @@ select.field-control {
 @media (max-width: 860px) {
   .sidebar,
   .sidebar.collapsed {
-    width: min(382px, 91vw);
-    flex-basis: min(382px, 91vw);
+    width: min(340px, calc(100% - 44px));
+    flex-basis: min(340px, calc(100% - 44px));
     transition: transform 0.28s;
     position: fixed; top: 48px; bottom: 0; left: 0;
     transform: translate(-102%);
@@ -2669,10 +2669,14 @@ body { font-size: 11px; line-height: normal; }
 }
 .unit-label { font-size: 8px; }
 .action-button, .connect-button, .primary-button { font-size: 10px; }
-.tabs { padding: 0 8px; align-items: center; }
+.tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: 52px; min-height: 52px; flex: 0 0 52px;
+  padding: 0 8px; gap: 4px; align-items: center;
+}
 .tabs button {
-  min-width: 0; height: 36px; padding: 0 4px; gap: 5px; border-radius: 4px;
-  color: var(--theme-muted) !important; font-size: 8px; font-weight: 700;
+  min-width: 0; height: 36px; margin: 0; padding: 0 4px; gap: 5px; border-radius: 4px;
+  white-space: nowrap; color: var(--theme-muted) !important; font-size: 8px; font-weight: 700;
 }
 .tabs button.active { color: var(--theme-text) !important; }
 .tabs button:hover:not(.active) { background: #edf2f7 !important; }
