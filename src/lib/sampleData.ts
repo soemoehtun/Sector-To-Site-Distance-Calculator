@@ -71,8 +71,8 @@ export function createAllSitesSampleDataset(): Dataset {
 export function createPairwiseSampleDatasets(): { source: Dataset; target: Dataset } {
   const all = generateSiteCoords(100, 20261212);
   const sourceRows: Row[] = [];
-  for (const s of all.slice(0, 15)) {
-    const siteName = `SRC_${String(s.idx + 1).padStart(3, "0")}`;
+  for (const [index, s] of [all[44], all[55], all[64]].entries()) {
+    const siteName = `SOURCE_${String(index + 1).padStart(4, "0")}`;
     for (let sector = 0; sector < 3; sector++) {
       const azimuth = (s.baseAz + sector * 120) % 360;
       sourceRows.push({
@@ -85,8 +85,8 @@ export function createPairwiseSampleDatasets(): { source: Dataset; target: Datas
       });
     }
   }
-  const targetRows: Row[] = all.slice(15).map((s, i) => ({
-    SiteName: `TGT_${String(i + 1).padStart(3, "0")}`,
+  const targetRows: Row[] = all.map((s, i) => ({
+    SiteName: `NEIGHBOUR_${String(i + 1).padStart(4, "0")}`,
     Latitude: s.lat,
     Longitude: s.lng,
     Township: s.zone,
@@ -94,12 +94,12 @@ export function createPairwiseSampleDatasets(): { source: Dataset; target: Datas
 
   return {
     source: {
-      fileName: "sample_source_15_sites_45_sectors.csv",
+      fileName: "sample_3_source_sites_9_sectors.csv",
       columns: SAMPLE_SECTOR_COLUMNS,
       rows: sourceRows,
     },
     target: {
-      fileName: "sample_target_85_sites.csv",
+      fileName: "sample_100_neighbour_sites.csv",
       columns: SAMPLE_TARGET_COLUMNS,
       rows: targetRows,
     },

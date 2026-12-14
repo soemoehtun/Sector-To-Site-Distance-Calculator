@@ -87,11 +87,9 @@ const I = {
     </svg>
   ),
 
-  Sparkles: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
-      <path d="M20 3v4" />
-      <path d="M22 5h-4" />
+  Spreadsheet: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h2m4 0h2M8 17h2m4 0h2" />
     </svg>
   ),
 
@@ -588,9 +586,9 @@ export default function App() {
   // Styling & map
   const [markerSize, setMarkerSize] = useState(0.5);
   const [lineThickness, setLineThickness] = useState(2);
-  const [lineColor, setLineColor] = useState("#10b981");
-  const [lineOpacity, setLineOpacity] = useState(74);
-  const [sourceIconColor, setSourceIconColor] = useState("#6366f1");
+  const [lineColor, setLineColor] = useState("#ef4444");
+  const [lineOpacity, setLineOpacity] = useState(40);
+  const [sourceIconColor, setSourceIconColor] = useState("#22c55e");
   const [neighborIconColor, setNeighborIconColor] = useState("#ef4444");
   const [showSiteLabels, setShowSiteLabels] = useState(true);
   const [showSectorLabels, setShowSectorLabels] = useState(false);
@@ -704,34 +702,29 @@ export default function App() {
     [flash, invalidateResults],
   );
 
-  const handleLoadSample = useCallback(() => {
+  const handleLoadSample = useCallback((kind: FileKind = "source") => {
     invalidateResults();
     setError(null);
     setPreviewKind(null);
     setFilterCol("");
     setFilterVals([]);
-    if (calcModeRef.current === "pairwise") {
-      const { source, target } = createPairwiseSampleDatasets();
-      sourceFileRef.current = null;
+    const pairwise = calcModeRef.current === "pairwise";
+    const samples = pairwise ? createPairwiseSampleDatasets() : null;
+    const ds = samples ? samples[kind] : createAllSitesSampleDataset();
+    if (kind === "target") {
       targetFileRef.current = null;
-      setSourceFileName(source.fileName);
-      setSourceData(source);
-      setSourceMapping(guessMapping(source.columns));
-      setPopupColumns(new Set(source.columns));
-      setTargetFileName(target.fileName);
-      setTargetData(target);
-      setTargetMapping(guessMapping(target.columns));
-      setPopupColumnsTarget(new Set(target.columns));
-      flash(`Loaded sample datasets · ${source.rows.length} source sectors & ${target.rows.length} target sites`);
+      setTargetFileName(ds.fileName);
+      setTargetData(ds);
+      setTargetMapping(guessMapping(ds.columns));
+      setPopupColumnsTarget(new Set(ds.columns));
     } else {
-      const ds = createAllSitesSampleDataset();
       sourceFileRef.current = null;
       setSourceFileName(ds.fileName);
       setSourceData(ds);
       setSourceMapping(guessMapping(ds.columns));
       setPopupColumns(new Set(ds.columns));
-      flash(`Loaded ${ds.rows.length.toLocaleString()} sample rows (100 sites)`);
     }
+    flash(`Loaded ${ds.rows.length.toLocaleString()} sample rows`);
   }, [flash, invalidateResults]);
 
   const handleSheetChange = useCallback(
@@ -1265,7 +1258,7 @@ export default function App() {
 
   /* ------------------------------------------------------------- exports */
   const handleExportKmz = useCallback(async () => {
-    exportKmzFile({
+    await exportKmzFile({
       sourceIcon: { url: "VECTOR_CIRCLE", color: sourceIconColor, scale: markerSize, opacity: 1 },
       neighborIcon: { url: "VECTOR_CIRCLE", color: neighborIconColor, scale: markerSize, opacity: 1 },
       allSites,
@@ -1408,20 +1401,20 @@ export default function App() {
                           className={`analysis-tab ${calcMode === "pairwise" ? "active" : ""}`}
                           onClick={() => handleModeChange("pairwise")}
                         >
-                          <span>Source &amp; Target</span>
+                          <span>Source &amp; Neighbour</span>
                         </button>
                       </div>
                     </div>
                     <div className="analysis-panel">
                       <p className="field-help">
                         {calcMode === "all"
-                          ? "All Sites measures neighbours inside one file. Source & Target measures every source sector against source and target sites combined."
-                          : "Source & Target measures every source sector against all source and target sites combined."}
+                          ? "All Sites measures neighbours inside one file. Source & Neighbour measures every source sector against source and neighbour sites combined."
+                          : "Source & Neighbour measures every source sector against all source and neighbour sites combined."}
                       </p>
 
                       <div className="form-group">
                         <div className="mapping-label">
-                          <label>{calcMode === "pairwise" ? "Source Dataset" : "Site Dataset"}</label>
+                          <label>{calcMode === "pairwise" ? "Source Site" : "Site Dataset"}</label>
                           <span className="dataset-status">{sourceData ? "loaded" : "required"}</span>
                         </div>
                         <FilePanel
@@ -1435,14 +1428,14 @@ export default function App() {
                           onRemove={removeSource}
                         />
                         {error && <div className="error-note">{error}</div>}
-                        {calcMode === "all" && !sourceData && (
+                        {!sourceData && (
                           <button
                             type="button"
                             className="import-sample"
                             disabled={loading !== null}
-                            onClick={handleLoadSample}
+                            onClick={() => handleLoadSample("source")}
                           >
-                            <I.Sparkles /> Load sample dataset (100 sites)
+                            <I.Spreadsheet /> {calcMode === "pairwise" ? "Load source sample dataset (3 sites · 9 sectors)" : "Load sample dataset (100 sites)"}
                           </button>
                         )}
                       </div>
@@ -1450,7 +1443,7 @@ export default function App() {
                       {calcMode === "pairwise" && (
                         <div className="form-group" style={{ marginTop: 16 }}>
                           <div className="mapping-label">
-                            <label>Target Dataset</label>
+                            <label>Neighbour Site</label>
                             <span className="dataset-status">{targetData ? "loaded" : "required"}</span>
                           </div>
                           <FilePanel
@@ -1463,14 +1456,14 @@ export default function App() {
                             onPreview={() => setPreviewKind(previewKind === "target" ? null : "target")}
                             onRemove={removeTarget}
                           />
-                          {!sourceData && !targetData && (
+                          {!targetData && (
                             <button
                               type="button"
                               className="import-sample"
                               disabled={loading !== null}
-                              onClick={handleLoadSample}
+                              onClick={() => handleLoadSample("target")}
                             >
-                              <I.Sparkles /> Load sample datasets (Source &amp; Target)
+                              <I.Spreadsheet /> Load neighbour sample dataset (100 sites)
                             </button>
                           )}
                         </div>
@@ -1522,7 +1515,7 @@ export default function App() {
                         {fieldsDatasetTab === "source" ? (
                           <>
                             <div className="mapping-label" style={{ marginBottom: 12 }}>
-                              <label>Source Dataset</label>
+                              <label>Source Site</label>
                               <span>{sourceFileName || "not loaded"}</span>
                             </div>
                             <MappingFields
@@ -1536,7 +1529,7 @@ export default function App() {
                         ) : (
                           <>
                             <div className="mapping-label" style={{ marginBottom: 12 }}>
-                              <label>Target Dataset</label>
+                              <label>Neighbour Site</label>
                               <span>{targetFileName || "not loaded"}</span>
                             </div>
                             <MappingFields

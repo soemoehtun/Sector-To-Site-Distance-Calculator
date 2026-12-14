@@ -179,11 +179,11 @@ export const STYLE_COLORS = [
 ];
 
 export const LAYER_COLORS = [
-  "#22c55e",
+  "#3b82f6",
   "#eab308",
   "#ef4444",
   "#06b6d4",
-  "#8b5cf6",
+  "#a855f7",
   "#ec4899",
   "#f97316",
   "#14b8a6",

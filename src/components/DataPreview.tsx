@@ -92,6 +92,7 @@ export default function DataPreview({ data, onClose }: DataPreviewProps) {
             }}
           />
         </label>
+        <div className="data-preview-actions">
         <span className="data-preview-count" aria-live="polite">
           {rows.length.toLocaleString()}
           {query ? ` / ${rawRows.length.toLocaleString()}` : ""} rows
@@ -99,6 +100,7 @@ export default function DataPreview({ data, onClose }: DataPreviewProps) {
         <button
           type="button"
           className="data-preview-export"
+          title="Export all matching rows as CSV"
           onClick={exportCSV}
           disabled={!rows.length}
         >
@@ -119,6 +121,7 @@ export default function DataPreview({ data, onClose }: DataPreviewProps) {
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
+        </div>
       </div>
 
       <div className="data-preview-scroll" tabIndex={0} aria-label="Preview table">
@@ -191,19 +194,20 @@ export default function DataPreview({ data, onClose }: DataPreviewProps) {
             Rows {(start + 1).toLocaleString()}–{Math.min(start + PAGE_SIZE, rows.length).toLocaleString()} of{" "}
             {rows.length.toLocaleString()}
           </span>
-          <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
-            Previous
+          <nav className="data-preview-page-controls" aria-label="Preview pagination">
+          <button type="button" aria-label="Previous preview page" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
+            <span aria-hidden="true">‹</span> Previous
           </button>
-          <span>
-            Page {currentPage + 1} of {pageCount.toLocaleString()}
-          </span>
+          <span className="data-preview-page-status" aria-live="polite">{currentPage + 1} / {pageCount.toLocaleString()}</span>
           <button
             type="button"
+            aria-label="Next preview page"
             disabled={currentPage >= pageCount - 1}
             onClick={() => setPage(currentPage + 1)}
           >
-            Next
+            Next <span aria-hidden="true">›</span>
           </button>
+          </nav>
         </div>
       )}
     </section>

@@ -859,11 +859,15 @@ function MapView({
           : ["==", ["get", "id"], ""],
       );
 
-      // 3. Dim unrelated sites, keep related sites at full opacity; make center point blank inside for voronoi
+      // 3. Match source/neighbour colours in the selected network and KMZ.
       map.setPaintProperty(LAYER_SITES, "circle-color", [
         "case",
         ["==", ["get", "id"], selectedSite],
-        calcMethod === "voronoi" ? "transparent" : ["get", "color"],
+        iconColor,
+        ["in", ["get", "id"], ["literal", neighborIds]],
+        calcMethod === "voronoi" && activeNeighbors.length > 0
+          ? ["match", ["get", "id"], ...activeNeighbors.flatMap(n => [n.to, LAYER_COLORS[((n.layer || 1) - 1) % LAYER_COLORS.length]]), neighborIconColor]
+          : neighborIconColor,
         ["get", "color"],
       ]);
       map.setPaintProperty(LAYER_SITES, "circle-opacity", [
@@ -988,7 +992,7 @@ function MapView({
 
         const srcCells = map.getSource(SRC_VORONOI_CELLS) as maplibregl.GeoJSONSource | undefined;
         const colorFor = (nid: string) => {
-          if (nid === selectedSite) return "transparent";
+          if (nid === selectedSite) return iconColor;
           const layerNum = neighborLayerMap.get(nid) ?? 1;
           return LAYER_COLORS[(layerNum - 1) % LAYER_COLORS.length];
         };
@@ -1049,6 +1053,8 @@ function MapView({
       console.warn("Could not apply selection to map:", e);
     }
   }, [
+    iconColor,
+    neighborIconColor,
     selectedSite,
     selectedSectorKey,
     sites,

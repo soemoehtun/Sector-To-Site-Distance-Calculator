@@ -75,3 +75,21 @@ npx wrangler pages deploy dist --project-name sector-to-site-distance-calculator
 ---
 
 *Map imagery and basemap tiles belong to their respective providers (Esri World Imagery / World Topo Map and OpenStreetMap contributors).*
+
+### Source folders in KMZ exports
+
+KMZ exports group results under **Sector To Site → Source: site → Sector: cell**.
+Each sector has its own source marker, neighbour markers, beam and connection lines.
+Only the first source and its first sector are enabled initially; expand the folders
+to switch networks. Voronoi exports use **Voronoi Polygons → Source: site → Layer N**,
+with matching coloured site markers and cell polygons (Layer 1 is blue).
+
+The separate **Site and Sector** overview follows the result folder. It contains
+all sites and every sector's attributes and beam, and starts unchecked to avoid
+covering the active network. Sources default to green, neighbours to red, and
+connections to red at 40% opacity. Marker images are embedded in the KMZ.
+
+Load the source and neighbour samples separately beneath their upload areas:
+3 source sites with 9 sectors, and 100 neighbour sites. All Sites provides
+100 sites with 300 sectors. The preview supports search, sorting, CSV export and
+100-row pages. Run `npm run test:kmz` to check folder structure and sector isolation.

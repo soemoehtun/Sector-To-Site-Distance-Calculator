@@ -9,7 +9,8 @@
     "test:sector": "node tools/sector-checks.mjs",
     "build": "NODE_OPTIONS=--max-old-space-size=4096 vite build",
     "preview": "vite preview",
-    "test:rendering": "node tools/render-checks.mjs"
+    "test:rendering": "node tools/render-checks.mjs",
+    "test:kmz": "node tools/kmz-folder-checks.mjs"
   },
   "dependencies": {
     "@tmcw/togeojson": "^6.0.0",
