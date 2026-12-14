@@ -305,8 +305,10 @@ export async function exportKmzFile(opts: KmzExportOptions): Promise<void> {
 
   const sourceVector = !sourceIcon.url || sourceIcon.url === VECTOR_CIRCLE;
   const neighborVector = !neighborIcon.url || neighborIcon.url === VECTOR_CIRCLE;
-  const srcIconHref = sourceVector ? "files/source.png" : getKmlIconHref(sourceIcon.url);
-  const nbrIconHref = neighborVector ? "files/neighbour.png" : getKmlIconHref(neighborIcon.url);
+  const sourceAsset = `files/source-${sourceIcon.color.replace(/[^a-f0-9]/gi, "").toLowerCase()}.png`;
+  const neighborAsset = `files/neighbour-${neighborIcon.color.replace(/[^a-f0-9]/gi, "").toLowerCase()}.png`;
+  const srcIconHref = sourceVector ? sourceAsset : getKmlIconHref(sourceIcon.url);
+  const nbrIconHref = neighborVector ? neighborAsset : getKmlIconHref(neighborIcon.url);
   const srcIconColor = hexToKmlColor(sourceVector ? "#ffffff" : sourceIcon.color, sourceIcon.opacity);
   const nbrIconColor = hexToKmlColor(neighborVector ? "#ffffff" : neighborIcon.color, neighborIcon.opacity);
   const srcIconScale = Math.max(0.25, Math.min((sourceIcon.scale || 0.4) * 0.65, 2.5));
@@ -433,8 +435,11 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
   const folder = (name: string, body: string, visible = true) => `<Folder><name>${escapeXml(name)}</name><visibility>${visible ? 1 : 0}</visibility><open>0</open>${body}</Folder>`;
   const placemark = (name: string, geometry: string, style: string, body = "") =>
     `<Placemark><name>${escapeXml(name)}</name>${EARTH_EMPTY_SNIPPET}<description><![CDATA[${wrapEarthBalloon(name, body).replace(/\]\]>/g, "]]]]><![CDATA[>")}]]></description><styleUrl>#${style}</styleUrl>${geometry}</Placemark>`;
-  const point = (site: Site, style: string, body?: string, name = site.id) => placemark(name,
-    `<Point><coordinates>${site.lng},${site.lat},0</coordinates></Point>`, style,
+  // Source points sit above neighbour and overview points in Google Earth.
+  // The same coordinate can appear in all three contexts; an overview marker
+  // must never cover the selected source's green icon.
+  const point = (site: Site, style: string, body?: string, name = site.id, altitude = style === "sourceStyle" ? 12 : 8) => placemark(name,
+    `<Point><altitudeMode>relativeToGround</altitudeMode><coordinates>${site.lng},${site.lat},${altitude}</coordinates></Point>`, style,
     body ?? buildKmlAttrTable(site.originalData, hasTarget && site.isTarget && !site.isSource ? popupColumnsTarget : popupColumns));
   const cell = (id: string, style: string) => {
     const feature = cells.get(id);
@@ -490,7 +495,7 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
   };
   // Optional overview keeps every site's and sector's attributes together without
   // overlaying duplicate markers on the initially visible source network.
-  const siteOverview = [...sites.values()].map(site => point(site, "neighborStyle")).join("");
+  const siteOverview = [...sites.values()].map(site => point(site, hasTarget && site.isTarget && !site.isSource ? "neighborStyle" : "sourceStyle", undefined, site.id, 0)).join("");
   const sectorOverview = sitesWithNeighbors.map((sector, index) => {
     const name = kmlSectorDisplayName(sector, sector.sectorKey ?? `${sector.id} #${index + 1}`);
     const body = buildKmlAttrTable(sector.originalData, popupColumns) + neighborList(sector);
@@ -499,7 +504,7 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
       if (!ring || ring.length < 3) return "";
       return placemark(name, `<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>${ring.map(p => `${p[0]},${p[1]},0`).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon>`, "neighborBeamStyle", body);
     }).join("");
-    return folder(`Sector: ${name}`, point(sector, "neighborStyle", body, name) + beamXml);
+    return folder(`Sector: ${name}`, point(sector, "sourceStyle", body, name, 0) + beamXml);
   }).join("");
   const overviewXml = folder("Site and Sector", folder("Sites", siteOverview) + folder("Sectors", sectorOverview), false);
 
@@ -521,8 +526,8 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
 </kml>`;
 
   zip.file("doc.kml", kml);
-  if (sourceVector) zip.file("files/source.png", circlePng(sourceIcon.color, "#10b981"), { base64: true });
-  if (neighborVector) zip.file("files/neighbour.png", circlePng(neighborIcon.color, "#f59e0b"), { base64: true });
+  if (sourceVector) zip.file(sourceAsset, circlePng(sourceIcon.color, "#10b981"), { base64: true });
+  if (neighborVector) zip.file(neighborAsset, circlePng(neighborIcon.color, "#f59e0b"), { base64: true });
   zip.folder("files")!.file("circle.png", circlePng(), { base64: true });
 
   const content = await zip.generateAsync({

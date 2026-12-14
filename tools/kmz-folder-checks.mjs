@@ -30,8 +30,8 @@ async function exported(method) {
   const saved = api.savedFile();
   const zip = await JSZip.loadAsync(await saved.blob.arrayBuffer());
   assert.ok(zip.file('files/circle.png'));
-  assert.ok(zip.file('files/source.png'));
-  assert.ok(zip.file('files/neighbour.png'));
+  assert.ok(zip.file('files/source-22c55e.png'));
+  assert.ok(zip.file('files/neighbour-ef4444.png'));
   const text = await zip.file('doc.kml').async('string');
   const doc = new DOMParser({ onError: level => { throw Error(level); } }).parseFromString(text, 'text/xml');
   return doc.documentElement.getElementsByTagName('Document')[0];
@@ -46,7 +46,9 @@ for (const method of ['sector','brute']) {
   assert.equal(children(folder(overview, 'Sectors'), 'Folder').length, 3);
   assert.equal(children(overview, 'visibility')[0].textContent, '0');
   for (const mark of Array.from(overview.getElementsByTagName('Placemark'))) {
-    assert.equal(children(mark, 'styleUrl')[0].textContent, mark.getElementsByTagName('Point').length ? '#neighborStyle' : '#neighborBeamStyle', 'Overview must not overlay green source colours on neighbours');
+    const point = mark.getElementsByTagName('Point')[0];
+    if (point) assert.ok(point.textContent.trim().endsWith(',0'), 'Overview icons must sit below source and neighbour icons');
+    else assert.equal(children(mark, 'styleUrl')[0].textContent, '#neighborBeamStyle');
   }
   const redBeam = Array.from(doc.getElementsByTagName('Style')).find(s => s.getAttribute('id') === 'neighborBeamStyle');
   assert.equal(redBeam.getElementsByTagName('color')[0].textContent, 'ff4444ef');
@@ -55,6 +57,11 @@ for (const method of ['sector','brute']) {
   const sectors = children(source,'Folder');
   assert.equal(sectors.length, 2, 'Keep sectors with shared SiteName distinct');
   assert.equal(title(sectors[0]), 'Sector: CELL_A<&');
+  const sourceMarker = folder(sectors[0], 'Source site').getElementsByTagName('Placemark')[0];
+  assert.equal(children(sourceMarker, 'styleUrl')[0].textContent, '#sourceStyle');
+  assert.ok(sourceMarker.getElementsByTagName('coordinates')[0].textContent.endsWith(',12'), 'Green source icon must sit above red neighbours and overview');
+  const sourceStyle = Array.from(doc.getElementsByTagName('Style')).find(s => s.getAttribute('id') === 'sourceStyle');
+  assert.equal(sourceStyle.getElementsByTagName('href')[0].textContent, 'files/source-22c55e.png');
   for (const [idx, expected] of ['NORTH','SOUTH'].entries()) {
     const neighborFolder = folder(sectors[idx], 'Neighbour sites');
     const markers = Array.from(neighborFolder.getElementsByTagName('Placemark')).filter(p => p.getElementsByTagName('Point').length);
