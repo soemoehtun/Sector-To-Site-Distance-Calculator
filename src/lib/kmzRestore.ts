@@ -65,7 +65,7 @@ export function restoreLegacyCalculation(xml: string): SavedCalculation | null {
   const documentEl = descendants(doc, 'Document')[0];
   if (!documentEl) return null;
   const root = named(documentEl, 'Sector To Site');
-  if (!root || !kids(root, 'Folder').some(f => text(f, 'name').startsWith('Source: '))) return null;
+  if (!root || !kids(root, 'Folder').some(f => kids(f, 'Folder').some(sector => Boolean(named(sector, 'Source site'))))) return null;
   const attrs = (pm: Element): Row => {
     const row: Row = {};
     const description = text(pm, 'description');

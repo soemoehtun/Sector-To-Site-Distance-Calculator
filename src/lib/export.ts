@@ -503,7 +503,7 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
         const name = kmlSectorDisplayName(sector, sector.sectorKey ?? `${id} #${index + 1}`);
         return folder(`Sector: ${name}`, network(sector, name), index === 0);
       }).join("");
-    networksXml += folder(`Source: ${id}`, body, sourceIndex++ === 0);
+    networksXml += folder(id, body, sourceIndex++ === 0);
   }
   kml += folder(calcMethod === "voronoi" ? "Voronoi Polygons" : calcMethod === "sector" ? "Sector To Site" : "Brute Force", `<Style><ListStyle><listItemType>radioFolder</listItemType></ListStyle></Style>${networksXml}`);
   kml += overviewXml;

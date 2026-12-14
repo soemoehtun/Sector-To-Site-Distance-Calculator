@@ -78,11 +78,11 @@ npx wrangler pages deploy dist --project-name sector-to-site-distance-calculator
 
 ### Source folders in KMZ exports
 
-KMZ exports group results under **Sector To Site → Source: site → Sector: cell**.
+KMZ exports group results under **Sector To Site → site → Sector: cell**.
 Each sector has its own source marker, neighbour markers, beam and connection lines.
 Only the first source and its first sector are enabled initially. Checking another
 source folder switches the green highlight to that source; the source folders use
-Google Earth radio-folder selection. Voronoi exports use **Voronoi Polygons → Source: site → Layer N**,
+Google Earth radio-folder selection. Voronoi exports use **Voronoi Polygons → site → Layer N**,
 with matching coloured site markers and cell polygons (Layer 1 is blue).
 
 The separate **Site and Sector** overview follows the result folder and contains

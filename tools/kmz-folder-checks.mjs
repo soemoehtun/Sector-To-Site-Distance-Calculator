@@ -80,7 +80,7 @@ for (const method of ['sector','brute']) {
   const names = Array.from(folder(overview,'Sites').getElementsByTagName('Placemark')).map(title);
   assert.equal(new Set(names).size, names.length, 'Only one labelled overview point per site');
 
-  const source = folder(root, 'Source: SOURCE_1');
+  const source = folder(root, 'SOURCE_1');
   const sectors = children(source,'Folder');
   assert.equal(sectors.length, 2, 'Keep sectors with shared SiteName distinct');
   assert.equal(title(sectors[0]), 'Sector: CELL_A<&');
@@ -100,12 +100,12 @@ for (const method of ['sector','brute']) {
     assert.equal(folder(sectors[idx], 'Connections').getElementsByTagName('LineString').length, 1);
     assert.equal(folder(sectors[idx], 'Sector beam').getElementsByTagName('Polygon').length, 1);
   }
-  assert.equal(children(folder(root,'Source: SOURCE_2'),'visibility')[0].textContent,'0');
+  assert.equal(children(folder(root,'SOURCE_2'),'visibility')[0].textContent,'0');
   assert.ok(folder(sectors[0], 'Source site').textContent.includes('safe ]]&gt; text'));
 }
 base.sitesWithNeighbors = [{ ...a, neighbors: [...a.neighbors, ...b.neighbors] }, c];
 const doc = await exported('voronoi');
-const source = folder(folder(doc,'Voronoi Polygons'),'Source: SOURCE_1');
+const source = folder(folder(doc,'Voronoi Polygons'),'SOURCE_1');
 assert.ok(folder(source, 'Source site'));
 assert.equal(folder(folder(source,'Layer 1'),'Sites').getElementsByTagName('Placemark').length,1);
 assert.equal(folder(folder(source,'Layer 2'),'Voronoi cells').getElementsByTagName('Polygon').length,1);
