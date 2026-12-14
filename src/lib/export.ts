@@ -495,7 +495,7 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
   };
   // Optional overview keeps every site's and sector's attributes together without
   // overlaying duplicate markers on the initially visible source network.
-  const siteOverview = [...sites.values()].map(site => point(site, hasTarget && site.isTarget && !site.isSource ? "neighborStyle" : "sourceStyle", undefined, site.id, 0)).join("");
+  const siteOverview = [...sites.values()].map(site => point(site, "neighborStyle", undefined, site.id, 0)).join("");
   const sectorOverview = sitesWithNeighbors.map((sector, index) => {
     const name = kmlSectorDisplayName(sector, sector.sectorKey ?? `${sector.id} #${index + 1}`);
     const body = buildKmlAttrTable(sector.originalData, popupColumns) + neighborList(sector);
@@ -504,9 +504,9 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
       if (!ring || ring.length < 3) return "";
       return placemark(name, `<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>${ring.map(p => `${p[0]},${p[1]},0`).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon>`, "neighborBeamStyle", body);
     }).join("");
-    return folder(`Sector: ${name}`, point(sector, "sourceStyle", body, name, 0) + beamXml);
+    return folder(`Sector: ${name}`, point(sector, "neighborStyle", body, name, 0) + beamXml);
   }).join("");
-  const overviewXml = folder("Site and Sector", folder("Sites", siteOverview) + folder("Sectors", sectorOverview), false);
+  const overviewXml = folder("Site and Sector", folder("Sites", siteOverview) + folder("Sectors", sectorOverview));
 
   let sourceIndex = 0;
   let networksXml = "";
@@ -519,7 +519,7 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
       }).join("");
     networksXml += folder(`Source: ${id}`, body, sourceIndex++ === 0);
   }
-  kml += folder(calcMethod === "voronoi" ? "Voronoi Polygons" : calcMethod === "sector" ? "Sector To Site" : "Brute Force", networksXml);
+  kml += folder(calcMethod === "voronoi" ? "Voronoi Polygons" : calcMethod === "sector" ? "Sector To Site" : "Brute Force", `<Style><ListStyle><listItemType>radioFolder</listItemType></ListStyle></Style>${networksXml}`);
   kml += overviewXml;
 
   kml += `</Document>

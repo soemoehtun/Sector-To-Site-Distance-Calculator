@@ -20,7 +20,7 @@ const b = { ...a, sectorKey: 'b', azimuth: 180, originalData: { CellName: 'CELL_
 const c = { ...a, id: 'SOURCE_2', sectorKey: 'c', originalData: { CellName: 'CELL_C' }, neighbors: [] };
 const sites = [a, c, { id: 'NORTH', lat: 17, lng: 96.1, isSource: true, isTarget: true }, { id: 'SOUTH', lat: 16.8, lng: 96.2, isTarget: true }];
 const ring = [[96,16],[97,16],[97,17],[96,16]];
-const base = { sourceIcon: { url: 'VECTOR_CIRCLE', color: '#22c55e', scale: 0.5, opacity: 1 }, neighborIcon: { url: 'VECTOR_CIRCLE', color: '#ef4444', scale: 0.5, opacity: 1 }, allSites: sites, sitesWithNeighbors: [a,b,c], connections: [{ from: a.id, fromKey: 'a', to: 'NORTH', distance: 1 }, { from: a.id, fromKey: 'b', to: 'SOUTH', distance: 2 }], lineColor: '#ef4444', lineThickness: 2, lineOpacity: 40, showVoronoi: true, distanceUnit: 'km', voronoiLayers: 2, nNeighbors: 3, popupColumns: new Set(['CellName','Note']), popupColumnsTarget: new Set(), hasTarget: true, beams: [a,b].map(s => ({ type: 'Feature', properties: { siteId: s.id, sectorKey: s.sectorKey, azimuth: s.azimuth, beamWidth: 65, color: '#22c55e', radiusKm: 1 }, geometry: { type: 'Polygon', coordinates: [ring] } })), voronoiPolygons: sites.map(s => ({ type: 'Feature', properties: { siteId: s.id, color: '#8b5cf6' }, geometry: { type: 'Polygon', coordinates: [ring] } })) };
+const base = { sourceIcon: { url: 'VECTOR_CIRCLE', color: '#22c55e', scale: 0.5, opacity: 1 }, neighborIcon: { url: 'VECTOR_CIRCLE', color: '#ef4444', scale: 0.5, opacity: 1 }, allSites: sites, sitesWithNeighbors: [a,b,c], connections: [{ from: a.id, fromKey: 'a', to: 'NORTH', distance: 1 }, { from: a.id, fromKey: 'b', to: 'SOUTH', distance: 2 }], lineColor: '#ef4444', lineThickness: 3, lineOpacity: 40, showVoronoi: true, distanceUnit: 'km', voronoiLayers: 2, nNeighbors: 3, popupColumns: new Set(['CellName','Note']), popupColumnsTarget: new Set(), hasTarget: true, beams: [a,b].map(s => ({ type: 'Feature', properties: { siteId: s.id, sectorKey: s.sectorKey, azimuth: s.azimuth, beamWidth: 65, color: '#22c55e', radiusKm: 1 }, geometry: { type: 'Polygon', coordinates: [ring] } })), voronoiPolygons: sites.map(s => ({ type: 'Feature', properties: { siteId: s.id, color: '#8b5cf6' }, geometry: { type: 'Polygon', coordinates: [ring] } })) };
 base.beams.push({ ...base.beams[0], properties: { ...base.beams[0].properties, siteId: 'NORTH', sectorKey: 'north-sector' } });
 const children = (el, tag) => [...Array.from(el.childNodes)].filter(n => n.nodeType === 1 && (!tag || n.tagName === tag));
 const title = el => children(el, 'name')[0]?.textContent;
@@ -44,10 +44,16 @@ for (const method of ['sector','brute']) {
   const overview = folder(doc, 'Site and Sector');
   assert.equal(folder(overview, 'Sites').getElementsByTagName('Point').length, 4);
   assert.equal(children(folder(overview, 'Sectors'), 'Folder').length, 3);
-  assert.equal(children(overview, 'visibility')[0].textContent, '0');
+  assert.equal(children(overview, 'visibility')[0].textContent, '1');
+  assert.equal(root.getElementsByTagName('listItemType')[0].textContent, 'radioFolder', 'Checking a source must turn off the previous source');
+  const lines = Array.from(doc.getElementsByTagName('Style')).find(s => s.getAttribute('id') === 'lineStyle');
+  assert.equal(lines.getElementsByTagName('width')[0].textContent, '3');
   for (const mark of Array.from(overview.getElementsByTagName('Placemark'))) {
     const point = mark.getElementsByTagName('Point')[0];
-    if (point) assert.ok(point.textContent.trim().endsWith(',0'), 'Overview icons must sit below source and neighbour icons');
+    if (point) {
+      assert.ok(point.textContent.trim().endsWith(',0'), 'Overview icons must sit below source and neighbour icons');
+      assert.equal(children(mark, 'styleUrl')[0].textContent, '#neighborStyle', 'All background site icons are red');
+    }
     else assert.equal(children(mark, 'styleUrl')[0].textContent, '#neighborBeamStyle');
   }
   const redBeam = Array.from(doc.getElementsByTagName('Style')).find(s => s.getAttribute('id') === 'neighborBeamStyle');

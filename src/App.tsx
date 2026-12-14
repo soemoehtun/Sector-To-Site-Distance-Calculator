@@ -585,7 +585,7 @@ export default function App() {
 
   // Styling & map
   const [markerSize, setMarkerSize] = useState(0.5);
-  const [lineThickness, setLineThickness] = useState(2);
+  const [lineThickness, setLineThickness] = useState(3);
   const [lineColor, setLineColor] = useState("#ef4444");
   const [lineOpacity, setLineOpacity] = useState(40);
   const [sourceIconColor, setSourceIconColor] = useState("#22c55e");

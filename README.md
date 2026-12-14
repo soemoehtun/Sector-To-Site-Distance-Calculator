@@ -80,14 +80,15 @@ npx wrangler pages deploy dist --project-name sector-to-site-distance-calculator
 
 KMZ exports group results under **Sector To Site → Source: site → Sector: cell**.
 Each sector has its own source marker, neighbour markers, beam and connection lines.
-Only the first source and its first sector are enabled initially; expand the folders
-to switch networks. Voronoi exports use **Voronoi Polygons → Source: site → Layer N**,
+Only the first source and its first sector are enabled initially. Checking another
+source folder switches the green highlight to that source; the source folders use
+Google Earth radio-folder selection. Voronoi exports use **Voronoi Polygons → Source: site → Layer N**,
 with matching coloured site markers and cell polygons (Layer 1 is blue).
 
 The separate **Site and Sector** overview follows the result folder. It contains
-all sites and every sector's attributes and beam, and starts unchecked to avoid
-covering the active network. Sources default to green, neighbours to red, and
-connections to red at 40% opacity. Marker images are embedded in the KMZ.
+all sites and every sector's attributes and beam. It starts enabled with red
+background icons and sectors; the checked source uses a green icon above them. Sources default to green, neighbours to red, and
+connections to red at 40% opacity with a default width of 3 px. Marker images are embedded in the KMZ.
 
 Load the source and neighbour samples separately beneath their upload areas:
 3 source sites with 9 sectors, and 100 neighbour sites. All Sites provides
