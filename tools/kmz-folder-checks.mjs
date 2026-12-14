@@ -21,6 +21,7 @@ const c = { ...a, id: 'SOURCE_2', sectorKey: 'c', originalData: { CellName: 'CEL
 const sites = [a, c, { id: 'NORTH', lat: 17, lng: 96.1, isSource: true, isTarget: true }, { id: 'SOUTH', lat: 16.8, lng: 96.2, isTarget: true }];
 const ring = [[96,16],[97,16],[97,17],[96,16]];
 const base = { sourceIcon: { url: 'VECTOR_CIRCLE', color: '#22c55e', scale: 0.5, opacity: 1 }, neighborIcon: { url: 'VECTOR_CIRCLE', color: '#ef4444', scale: 0.5, opacity: 1 }, allSites: sites, sitesWithNeighbors: [a,b,c], connections: [{ from: a.id, fromKey: 'a', to: 'NORTH', distance: 1 }, { from: a.id, fromKey: 'b', to: 'SOUTH', distance: 2 }], lineColor: '#ef4444', lineThickness: 2, lineOpacity: 40, showVoronoi: true, distanceUnit: 'km', voronoiLayers: 2, nNeighbors: 3, popupColumns: new Set(['CellName','Note']), popupColumnsTarget: new Set(), hasTarget: true, beams: [a,b].map(s => ({ type: 'Feature', properties: { siteId: s.id, sectorKey: s.sectorKey, azimuth: s.azimuth, beamWidth: 65, color: '#22c55e', radiusKm: 1 }, geometry: { type: 'Polygon', coordinates: [ring] } })), voronoiPolygons: sites.map(s => ({ type: 'Feature', properties: { siteId: s.id, color: '#8b5cf6' }, geometry: { type: 'Polygon', coordinates: [ring] } })) };
+base.beams.push({ ...base.beams[0], properties: { ...base.beams[0].properties, siteId: 'NORTH', sectorKey: 'north-sector' } });
 const children = (el, tag) => [...Array.from(el.childNodes)].filter(n => n.nodeType === 1 && (!tag || n.tagName === tag));
 const title = el => children(el, 'name')[0]?.textContent;
 const folder = (el, name) => children(el, 'Folder').find(n => title(n) === name);
@@ -44,15 +45,25 @@ for (const method of ['sector','brute']) {
   assert.equal(folder(overview, 'Sites').getElementsByTagName('Point').length, 4);
   assert.equal(children(folder(overview, 'Sectors'), 'Folder').length, 3);
   assert.equal(children(overview, 'visibility')[0].textContent, '0');
+  for (const mark of Array.from(overview.getElementsByTagName('Placemark'))) {
+    assert.equal(children(mark, 'styleUrl')[0].textContent, mark.getElementsByTagName('Point').length ? '#neighborStyle' : '#neighborBeamStyle', 'Overview must not overlay green source colours on neighbours');
+  }
+  const redBeam = Array.from(doc.getElementsByTagName('Style')).find(s => s.getAttribute('id') === 'neighborBeamStyle');
+  assert.equal(redBeam.getElementsByTagName('color')[0].textContent, 'ff4444ef');
   assert.equal(children(root,'Folder').length, 2);
   const source = folder(root, 'Source: SOURCE_1');
   const sectors = children(source,'Folder');
   assert.equal(sectors.length, 2, 'Keep sectors with shared SiteName distinct');
   assert.equal(title(sectors[0]), 'Sector: CELL_A<&');
   for (const [idx, expected] of ['NORTH','SOUTH'].entries()) {
-    const markers = folder(sectors[idx], 'Neighbour sites').getElementsByTagName('Placemark');
+    const neighborFolder = folder(sectors[idx], 'Neighbour sites');
+    const markers = Array.from(neighborFolder.getElementsByTagName('Placemark')).filter(p => p.getElementsByTagName('Point').length);
     assert.equal(markers.length, 1);
     assert.equal(title(markers[0]), expected);
+    if (idx === 0) {
+      const shape = Array.from(neighborFolder.getElementsByTagName('Placemark')).find(p => p.getElementsByTagName('Polygon').length);
+      assert.equal(children(shape, 'styleUrl')[0].textContent, '#neighborBeamStyle', 'A neighbouring source site must have red sector shapes');
+    }
     assert.equal(children(markers[0], 'styleUrl')[0].textContent, '#neighborStyle', 'Neighbours always use the red icon even if they are source sites elsewhere');
     assert.equal(folder(sectors[idx], 'Connections').getElementsByTagName('LineString').length, 1);
     assert.equal(folder(sectors[idx], 'Sector beam').getElementsByTagName('Polygon').length, 1);

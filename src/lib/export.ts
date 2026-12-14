@@ -374,6 +374,11 @@ export async function exportKmzFile(opts: KmzExportOptions): Promise<void> {
     </LabelStyle>
     ${EARTH_BALLOON_STYLE}
   </Style>
+  <Style id="neighborBeamStyle">
+    <LineStyle><color>${hexToKmlColor(neighborIcon.color)}</color><width>1.5</width></LineStyle>
+    <PolyStyle><color>${hexToKmlColor(neighborIcon.color, 0.92)}</color><fill>1</fill><outline>1</outline></PolyStyle>
+    ${EARTH_BALLOON_STYLE}
+  </Style>
   <Style id="lineStyle">
     <LineStyle>
       <color>${kmlLineColor}</color>
@@ -411,11 +416,15 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
     groups.set(sector.id, group);
   }
   const beamsByKey = new Map<string, BeamFeature[]>();
+  const beamsBySite = new Map<string, BeamFeature[]>();
   for (const beam of beams ?? []) {
     const key = beam.properties.sectorKey || beam.properties.siteId;
     const group = beamsByKey.get(key) ?? [];
     group.push(beam);
     beamsByKey.set(key, group);
+    const siteBeams = beamsBySite.get(beam.properties.siteId) ?? [];
+    siteBeams.push(beam);
+    beamsBySite.set(beam.properties.siteId, siteBeams);
   }
   const polygons = calcMethod === "voronoi"
     ? voronoiPolygons ?? computeAllVoronoiPolygons(allSites)
@@ -456,7 +465,15 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
     }
     xml += folder("Neighbour sites", sector.neighbors.map(n => {
       const site = sites.get(n.to);
-      return site ? point(site, "neighborStyle") : "";
+      if (!site) return "";
+      const neighborSectors = (beamsBySite.get(site.id) ?? []).map(beam => {
+        const sourceSector = groups.get(site.id)?.find(s => (s.sectorKey ?? s.id) === beam.properties.sectorKey);
+        const sectorName = sourceSector ? kmlSectorDisplayName(sourceSector, site.id) : `${site.id} · ${beam.properties.azimuth}°`;
+        const ring = beam.geometry.coordinates[0];
+        if (!ring || ring.length < 3) return "";
+        return placemark(sectorName, `<Polygon><tessellate>1</tessellate><altitudeMode>relativeToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${ring.map(p => `${p[0]},${p[1]},6`).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon>`, "neighborBeamStyle", buildKmlAttrTable(sourceSector?.originalData ?? site.originalData, popupColumns));
+      }).join("");
+      return folder(site.id, point(site, "neighborStyle") + neighborSectors);
     }).join(""));
     const beamXml = (beamsByKey.get(sector.sectorKey ?? sector.id) ?? []).map(beam => {
       const ring = beam.geometry.coordinates[0];
@@ -473,18 +490,16 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
   };
   // Optional overview keeps every site's and sector's attributes together without
   // overlaying duplicate markers on the initially visible source network.
-  const siteOverview = [...sites.values()].map(site => point(site,
-    hasTarget && site.isTarget && !site.isSource ? "neighborStyle" : "sourceStyle")).join("");
+  const siteOverview = [...sites.values()].map(site => point(site, "neighborStyle")).join("");
   const sectorOverview = sitesWithNeighbors.map((sector, index) => {
     const name = kmlSectorDisplayName(sector, sector.sectorKey ?? `${sector.id} #${index + 1}`);
     const body = buildKmlAttrTable(sector.originalData, popupColumns) + neighborList(sector);
     const beamXml = (beamsByKey.get(sector.sectorKey ?? sector.id) ?? []).map(beam => {
       const ring = beam.geometry.coordinates[0];
       if (!ring || ring.length < 3) return "";
-      const hex = (beam.properties.color || sourceIcon.color || "#6366f1").trim().toLowerCase();
-      return placemark(name, `<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>${ring.map(p => `${p[0]},${p[1]},0`).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon>`, beamStyleIdByHex.get(hex)!, body);
+      return placemark(name, `<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>${ring.map(p => `${p[0]},${p[1]},0`).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon>`, "neighborBeamStyle", body);
     }).join("");
-    return folder(`Sector: ${name}`, point(sector, "sourceStyle", body, name) + beamXml);
+    return folder(`Sector: ${name}`, point(sector, "neighborStyle", body, name) + beamXml);
   }).join("");
   const overviewXml = folder("Site and Sector", folder("Sites", siteOverview) + folder("Sectors", sectorOverview), false);
 

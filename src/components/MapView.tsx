@@ -792,9 +792,11 @@ function MapView({
 
         if (map.getLayer(LAYER_BEAMS_FILL)) {
           map.setPaintProperty(LAYER_BEAMS_FILL, "fill-opacity", 1);
+          map.setPaintProperty(LAYER_BEAMS_FILL, "fill-color", ["get", "color"]);
         }
         if (map.getLayer(LAYER_BEAMS_OUTLINE)) {
           map.setPaintProperty(LAYER_BEAMS_OUTLINE, "line-opacity", 1);
+          map.setPaintProperty(LAYER_BEAMS_OUTLINE, "line-color", ["get", "color"]);
           map.setPaintProperty(LAYER_BEAMS_OUTLINE, "line-width", 1.5);
         }
 
@@ -913,7 +915,10 @@ function MapView({
         );
       }
 
+      const beamColor = ["case", ["==", ["get", "siteId"], selectedSite], iconColor,
+        ["in", ["get", "siteId"], ["literal", neighborIds]], neighborIconColor, ["get", "color"]];
       if (map.getLayer(LAYER_BEAMS_FILL)) {
+        map.setPaintProperty(LAYER_BEAMS_FILL, "fill-color", beamColor as any);
         map.setPaintProperty(
           LAYER_BEAMS_FILL,
           "fill-opacity",
@@ -933,6 +938,7 @@ function MapView({
         );
       }
       if (map.getLayer(LAYER_BEAMS_OUTLINE)) {
+        map.setPaintProperty(LAYER_BEAMS_OUTLINE, "line-color", beamColor as any);
         map.setPaintProperty(
           LAYER_BEAMS_OUTLINE,
           "line-opacity",
