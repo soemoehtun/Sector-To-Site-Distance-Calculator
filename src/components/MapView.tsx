@@ -791,10 +791,12 @@ function MapView({
         }
 
         if (map.getLayer(LAYER_BEAMS_FILL)) {
+          map.setFilter(LAYER_BEAMS_FILL, null);
           map.setPaintProperty(LAYER_BEAMS_FILL, "fill-opacity", 1);
           map.setPaintProperty(LAYER_BEAMS_FILL, "fill-color", ["get", "color"]);
         }
         if (map.getLayer(LAYER_BEAMS_OUTLINE)) {
+          map.setFilter(LAYER_BEAMS_OUTLINE, null);
           map.setPaintProperty(LAYER_BEAMS_OUTLINE, "line-opacity", 1);
           map.setPaintProperty(LAYER_BEAMS_OUTLINE, "line-color", ["get", "color"]);
           map.setPaintProperty(LAYER_BEAMS_OUTLINE, "line-width", 1.5);
@@ -870,7 +872,7 @@ function MapView({
         calcMethod === "voronoi" && activeNeighbors.length > 0
           ? ["match", ["get", "id"], ...activeNeighbors.flatMap(n => [n.to, LAYER_COLORS[((n.layer || 1) - 1) % LAYER_COLORS.length]]), neighborIconColor]
           : neighborIconColor,
-        ["get", "color"],
+        neighborIconColor,
       ]);
       map.setPaintProperty(LAYER_SITES, "circle-opacity", [
         "case",
@@ -915,6 +917,13 @@ function MapView({
         );
       }
 
+      // Only the selected source contributes sector shapes. Other source sites
+      // remain visible as point icons, including matched neighbours.
+      const beamFilter = selectedSectorKey
+        ? ["==", ["get", "sectorKey"], selectedSectorKey]
+        : ["==", ["get", "siteId"], selectedSite];
+      if (map.getLayer(LAYER_BEAMS_FILL)) map.setFilter(LAYER_BEAMS_FILL, beamFilter as any);
+      if (map.getLayer(LAYER_BEAMS_OUTLINE)) map.setFilter(LAYER_BEAMS_OUTLINE, beamFilter as any);
       const beamColor = ["case", ["==", ["get", "siteId"], selectedSite], iconColor,
         ["in", ["get", "siteId"], ["literal", neighborIds]], neighborIconColor, ["get", "color"]];
       if (map.getLayer(LAYER_BEAMS_FILL)) {

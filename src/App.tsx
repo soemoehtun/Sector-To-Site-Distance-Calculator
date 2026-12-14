@@ -619,6 +619,7 @@ export default function App() {
   const [showProgress, setShowProgress] = useState(false);
   const [showOnMap, setShowOnMap] = useState(false);
 
+  const [importedBeams, setImportedBeams] = useState<BeamFeature[] | null>(null);
   const [calculatedData, setCalculatedData] = useState<CalculatedData>(EMPTY_RESULTS);
   const hasResults = calculatedData.allSites.length > 0;
 
@@ -641,6 +642,7 @@ export default function App() {
   const invalidateResults = useCallback(() => {
     resultsVersionRef.current++;
     setCalculatedData(EMPTY_RESULTS);
+    setImportedBeams(null);
     setShowOnMap(false);
     setSelectedSite(null);
     setSelectedSectorKey(null);
@@ -670,6 +672,43 @@ export default function App() {
         const ds = await parseFiles(files);
         if (!ds.rows.length) throw new Error("The file contains no data rows.");
         const mapping = guessMapping(ds.columns);
+        if (ds.savedCalculation) {
+          const { results, settings, beams: savedBeams } = ds.savedCalculation;
+          sourceFileRef.current = file;
+          targetFileRef.current = null;
+          setSourceFileName(ds.fileName);
+          setSourceData(ds);
+          setSourceMapping(mapping);
+          const targetRows = results.allSites.filter(s => !s.isSource).map(s => ({ ...s.originalData, SiteName: s.id, Latitude: s.lat, Longitude: s.lng }));
+          const target = settings.hasTarget ? { fileName: `${ds.fileName} · neighbours`, rows: targetRows, columns: [...new Set(targetRows.flatMap(row => Object.keys(row)))] } : null;
+          setTargetData(target);
+          setTargetFileName(target?.fileName ?? "");
+          setTargetMapping(target ? guessMapping(target.columns) : EMPTY_MAPPING);
+          setCalcMode(settings.hasTarget ? "pairwise" : "all");
+          calcModeRef.current = settings.hasTarget ? "pairwise" : "all";
+          setPopupColumns(new Set(settings.popupColumns));
+          setPopupColumnsTarget(new Set(settings.popupColumnsTarget));
+          setBeamWidth(settings.beamWidth);
+          setNNeighbors(settings.nNeighbors);
+          setDistanceUnit(settings.distanceUnit);
+          setSourceIconColor(settings.sourceColor);
+          setNeighborIconColor(settings.neighborColor);
+          setMarkerSize(settings.markerSize);
+          setLineColor(settings.lineColor);
+          setLineThickness(settings.lineThickness);
+          setLineOpacity(settings.lineOpacity);
+          setBeamRadiusMode("value");
+          if (savedBeams[0]) setBeamRadiusFixed(Math.round(savedBeams[0].properties.radiusKm * 1000000) / 1000);
+          setCalculatedData(results);
+          setImportedBeams(savedBeams);
+          setShowOnMap(true);
+          setFilterCol("");
+          setFilterVals([]);
+          setTab("filter");
+          flash(`Restored calculation · ${results.sitesWithNeighbors.length} sectors · ${results.connections.length} connections`);
+          return;
+        }
+
 
         if (kind === "source") {
           sourceFileRef.current = file;
@@ -927,6 +966,7 @@ export default function App() {
 
       if (resultsVersion !== resultsVersionRef.current) return;
       setProgress(100);
+      setImportedBeams(null);
       setCalculatedData(res);
       setShowOnMap(true);
       setSidebarOpen(false);
@@ -1132,6 +1172,10 @@ export default function App() {
 
   const beams = useMemo(() => {
     if (!showOnMap || !showBeams || allSites.length === 0) return EMPTY_BEAMS;
+    if (importedBeams) {
+      const ids = new Set(sitesWithNeighbors.map(s => s.sectorKey ?? s.id));
+      return importedBeams.filter(b => ids.has(b.properties.sectorKey)).map(b => ({ ...b, properties: { ...b.properties, color: sourceIconColor } }));
+    }
     const beamWidthById: Record<string, number> = {};
     const radiusById: Record<string, number> = {};
     const colorById: Record<string, string> = {};
@@ -1169,6 +1213,7 @@ export default function App() {
     });
   }, [
     showOnMap,
+    importedBeams,
     showBeams,
     allSites,
     sourceSites,

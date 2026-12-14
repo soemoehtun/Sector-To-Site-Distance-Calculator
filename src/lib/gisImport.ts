@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { restoreLegacyCalculation, restoredDataset, validateSavedCalculation } from "./kmzRestore";
 import type { Cell, Dataset, Row } from "@/types";
 
 export interface GisFeatureStyle {
@@ -524,6 +525,8 @@ export async function parseKmlOrKmzFile(file: File): Promise<Dataset> {
   const kmlTexts: string[] = [];
   if (/\.kmz$/i.test(file.name)) {
     const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const saved = zip.file("files/calculation.json");
+    if (saved) return restoredDataset(validateSavedCalculation(JSON.parse(await saved.async("string"))), file.name);
     const entries = Object.values(zip.files).filter(
       (entry) => !entry.dir && /\.kml$/i.test(entry.name) && !entry.name.startsWith("__MACOSX/"),
     );
@@ -539,6 +542,8 @@ export async function parseKmlOrKmzFile(file: File): Promise<Dataset> {
   const allRows: Row[] = [];
   const allFeatures: GeoJSON.Feature[] = [];
   for (const text of kmlTexts) {
+    const restored = restoreLegacyCalculation(text);
+    if (restored) return restoredDataset(restored, file.name);
     const { rows, features } = parseKmlText(text);
     const offset = allRows.length;
     for (const f of features) {

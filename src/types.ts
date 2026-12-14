@@ -2,6 +2,7 @@ export type Cell = string | number | null;
 export type Row = Record<string, Cell>;
 
 export interface Dataset {
+  savedCalculation?: import("./lib/kmzRestore").SavedCalculation;
   fileName: string;
   columns: string[];
   rows: Row[];

@@ -325,6 +325,7 @@ export async function exportKmzFile(opts: KmzExportOptions): Promise<void> {
       const styleId = `beamStyle_${hex.replace(/[^a-f0-9]/g, "") || i}`;
       beamStyleIdByHex.set(hex, styleId);
       beamStylesXml += `  <Style id="${styleId}">
+    <LabelStyle><scale>0</scale></LabelStyle>
     <LineStyle>
       <color>${hexToKmlColor(hex, 1.0)}</color>
       <width>1.5</width>
@@ -356,7 +357,7 @@ export async function exportKmzFile(opts: KmzExportOptions): Promise<void> {
     </IconStyle>
     <LabelStyle>
       <color>ffffffff</color>
-      <scale>0.75</scale>
+      <scale>0</scale>
     </LabelStyle>
     <LineStyle><color>${hexToKmlColor(sourceIcon.color)}</color><width>2</width></LineStyle><PolyStyle><color>${hexToKmlColor(sourceIcon.color, 0.15)}</color></PolyStyle>
     ${EARTH_BALLOON_STYLE}
@@ -376,12 +377,18 @@ export async function exportKmzFile(opts: KmzExportOptions): Promise<void> {
     </LabelStyle>
     ${EARTH_BALLOON_STYLE}
   </Style>
+  <Style id="neighborNetworkStyle">
+    <IconStyle><color>${nbrIconColor}</color><scale>${nbrIconScale}</scale><Icon><href>${nbrIconHref}</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle>
+    <LabelStyle><scale>0</scale></LabelStyle>
+    ${EARTH_BALLOON_STYLE}
+  </Style>
   <Style id="neighborBeamStyle">
     <LineStyle><color>${hexToKmlColor(neighborIcon.color)}</color><width>1.5</width></LineStyle>
     <PolyStyle><color>${hexToKmlColor(neighborIcon.color, 0.92)}</color><fill>1</fill><outline>1</outline></PolyStyle>
     ${EARTH_BALLOON_STYLE}
   </Style>
   <Style id="lineStyle">
+    <LabelStyle><scale>0</scale></LabelStyle>
     <LineStyle>
       <color>${kmlLineColor}</color>
       <width>${lineThickness}</width>
@@ -408,7 +415,7 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
   for (const layer of layers) {
     const color = layerColors[(layer - 1) % layerColors.length];
     if (neighborVector) zip.file(`files/layer-${layer}.png`, circlePng(color, "#f59e0b"), { base64: true });
-    kml += `<Style id="layer${layer}"><IconStyle><color>${hexToKmlColor(neighborVector ? "#ffffff" : color)}</color><scale>${nbrIconScale}</scale><Icon><href>${neighborVector ? `files/layer-${layer}.png` : nbrIconHref}</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle><LabelStyle><scale>0.75</scale></LabelStyle><LineStyle><color>${hexToKmlColor(color)}</color><width>2</width></LineStyle><PolyStyle><color>${hexToKmlColor(color, 0.15)}</color></PolyStyle>${EARTH_BALLOON_STYLE}</Style>`;
+    kml += `<Style id="layer${layer}"><IconStyle><color>${hexToKmlColor(neighborVector ? "#ffffff" : color)}</color><scale>${nbrIconScale}</scale><Icon><href>${neighborVector ? `files/layer-${layer}.png` : nbrIconHref}</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle><LabelStyle><scale>0</scale></LabelStyle><LineStyle><color>${hexToKmlColor(color)}</color><width>2</width></LineStyle><PolyStyle><color>${hexToKmlColor(color, 0.15)}</color></PolyStyle>${EARTH_BALLOON_STYLE}</Style>`;
   }
   const sites = new Map(allSites.map(s => [s.id, s]));
   const groups = new Map<string, SiteWithNeighbors[]>();
@@ -418,15 +425,11 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
     groups.set(sector.id, group);
   }
   const beamsByKey = new Map<string, BeamFeature[]>();
-  const beamsBySite = new Map<string, BeamFeature[]>();
   for (const beam of beams ?? []) {
     const key = beam.properties.sectorKey || beam.properties.siteId;
     const group = beamsByKey.get(key) ?? [];
     group.push(beam);
     beamsByKey.set(key, group);
-    const siteBeams = beamsBySite.get(beam.properties.siteId) ?? [];
-    siteBeams.push(beam);
-    beamsBySite.set(beam.properties.siteId, siteBeams);
   }
   const polygons = calcMethod === "voronoi"
     ? voronoiPolygons ?? computeAllVoronoiPolygons(allSites)
@@ -471,14 +474,7 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
     xml += folder("Neighbour sites", sector.neighbors.map(n => {
       const site = sites.get(n.to);
       if (!site) return "";
-      const neighborSectors = (beamsBySite.get(site.id) ?? []).map(beam => {
-        const sourceSector = groups.get(site.id)?.find(s => (s.sectorKey ?? s.id) === beam.properties.sectorKey);
-        const sectorName = sourceSector ? kmlSectorDisplayName(sourceSector, site.id) : `${site.id} · ${beam.properties.azimuth}°`;
-        const ring = beam.geometry.coordinates[0];
-        if (!ring || ring.length < 3) return "";
-        return placemark(sectorName, `<Polygon><tessellate>1</tessellate><altitudeMode>relativeToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${ring.map(p => `${p[0]},${p[1]},6`).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon>`, "neighborBeamStyle", buildKmlAttrTable(sourceSector?.originalData ?? site.originalData, popupColumns));
-      }).join("");
-      return folder(site.id, point(site, "neighborStyle") + neighborSectors);
+      return folder(site.id, point(site, "neighborNetworkStyle"));
     }).join(""));
     const beamXml = (beamsByKey.get(sector.sectorKey ?? sector.id) ?? []).map(beam => {
       const ring = beam.geometry.coordinates[0];
@@ -493,20 +489,10 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
     }).join(""));
     return xml;
   };
-  // Optional overview keeps every site's and sector's attributes together without
-  // overlaying duplicate markers on the initially visible source network.
+  // The overview owns the one visible name per site. Sector information stays
+  // in each source network; no overview sector shapes or duplicate labels.
   const siteOverview = [...sites.values()].map(site => point(site, "neighborStyle", undefined, site.id, 0)).join("");
-  const sectorOverview = sitesWithNeighbors.map((sector, index) => {
-    const name = kmlSectorDisplayName(sector, sector.sectorKey ?? `${sector.id} #${index + 1}`);
-    const body = buildKmlAttrTable(sector.originalData, popupColumns) + neighborList(sector);
-    const beamXml = (beamsByKey.get(sector.sectorKey ?? sector.id) ?? []).map(beam => {
-      const ring = beam.geometry.coordinates[0];
-      if (!ring || ring.length < 3) return "";
-      return placemark(name, `<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>${ring.map(p => `${p[0]},${p[1]},0`).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon>`, "neighborBeamStyle", body);
-    }).join("");
-    return folder(`Sector: ${name}`, point(sector, "neighborStyle", body, name, 0) + beamXml);
-  }).join("");
-  const overviewXml = folder("Site and Sector", folder("Sites", siteOverview) + folder("Sectors", sectorOverview));
+  const overviewXml = folder("Site and Sector", folder("Sites", siteOverview));
 
   let sourceIndex = 0;
   let networksXml = "";
@@ -526,6 +512,15 @@ ${beamStylesXml}  <Style id="voronoiPolyStyle">
 </kml>`;
 
   zip.file("doc.kml", kml);
+  zip.file("files/calculation.json", JSON.stringify({
+    format: "sector-to-site-calculation", version: 1,
+    results: { allSites, sitesWithNeighbors, connections: opts.connections },
+    beams: beams ?? [],
+    settings: { hasTarget, distanceUnit, beamWidth: beams?.[0]?.properties.beamWidth ?? 65,
+      nNeighbors: opts.nNeighbors, sourceColor: sourceIcon.color, neighborColor: neighborIcon.color,
+      markerSize: sourceIcon.scale, lineColor, lineThickness, lineOpacity,
+      popupColumns: [...popupColumns], popupColumnsTarget: [...popupColumnsTarget] },
+  }));
   if (sourceVector) zip.file(sourceAsset, circlePng(sourceIcon.color, "#10b981"), { base64: true });
   if (neighborVector) zip.file(neighborAsset, circlePng(neighborIcon.color, "#f59e0b"), { base64: true });
   zip.folder("files")!.file("circle.png", circlePng(), { base64: true });
