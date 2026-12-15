@@ -3372,3 +3372,18 @@ body { font-size: 11px; line-height: normal; }
   .data-preview-pagination { flex-wrap: wrap; }
   .data-preview-page-controls { margin-left: auto; }
 }
+
+/* Keep the navigation toggle clear on desktop and touch devices. */
+:root .app-shell .app-header .mobile-menu,
+:root .app-shell .app-header .mobile-menu:is(:hover, :active, :focus, [aria-expanded="true"]) {
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+:root .app-shell .app-header .mobile-menu:focus:not(:focus-visible) {
+  outline: none;
+}
+:root .app-shell .app-header .mobile-menu:focus-visible {
+  outline: 2px solid var(--window-accent, #0f9382);
+  outline-offset: 2px;
+}
