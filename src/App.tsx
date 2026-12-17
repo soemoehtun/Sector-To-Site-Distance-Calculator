@@ -19,6 +19,7 @@ import {
   exportExcelFile,
   exportKmzFile,
 } from "@/lib/export";
+import { getSectorName } from "@/lib/sectorName";
 import MapView from "@/components/MapView";
 import DataPreview from "@/components/DataPreview";
 import { buildBeamPolygons } from "@/lib/beam";
@@ -2113,6 +2114,7 @@ export default function App() {
                 >
                   {searchMatchingSites.slice(0, 20).map((s) => {
                     const rowKey = s.sectorKey ?? s.id;
+                    const sectorName = getSectorName(s);
                     const isSrcSector = Boolean(s.sectorKey?.startsWith("src-"));
                     const isSelectedRow =
                       selectedSite === s.id &&
@@ -2148,13 +2150,14 @@ export default function App() {
                           isSelectedRow ? "#f0fdf4" : "transparent")
                       }
                     >
-                      <div>
-                        <div>{s.id}</div>
-                        {s.azimuth !== undefined && (
-                          <small style={{ color: "#059669" }}>Azimuth: {s.azimuth}°</small>
-                        )}
+                      <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                        <div>{sectorName ?? s.id}</div>
+                        <small style={{ color: "#64748b" }}>
+                          {sectorName ? `Site: ${s.id}` : ""}
+                          {s.azimuth !== undefined && `${sectorName ? " · " : ""}Azimuth: ${s.azimuth}°`}
+                        </small>
                       </div>
-                      <small style={{ color: "#94a3b8" }}>
+                      <small style={{ color: "#94a3b8", flexShrink: 0, marginLeft: 12 }}>
                         {s.lat.toFixed(4)}, {s.lng.toFixed(4)}
                       </small>
                     </div>

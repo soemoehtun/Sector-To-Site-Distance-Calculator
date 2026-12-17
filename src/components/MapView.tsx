@@ -1,3 +1,4 @@
+import { getSectorName } from "@/lib/sectorName";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -111,15 +112,8 @@ const BASEMAP_SRC = "pfc-basemap";
 const BASEMAP_LAYER = "pfc-basemap-layer";
 
 function sectorDisplayName(sector: SiteWithNeighbors, index: number): string {
-  const data = sector.originalData;
-  if (data) {
-    for (const [k, v] of Object.entries(data)) {
-      if (/^(cell|sector)(\s*|_)?(name|id|code)?$/i.test(k.trim()) && v !== null && v !== undefined) {
-        const str = String(v).trim();
-        if (str) return str;
-      }
-    }
-  }
+  const name = getSectorName(sector);
+  if (name) return name;
   if (sector.azimuth !== undefined) return `${sector.id} (${sector.azimuth}°)`;
   return `${sector.id} #${index + 1}`;
 }
@@ -146,14 +140,6 @@ function formatSectorGroupTitle(cellNames: string[], azimuth: number | undefined
   }
   if (azimuth !== undefined && !name.includes(`${azimuth}°`)) {
     return `${name} · ${azimuth}°`;
-  }
-  return name;
-}
-
-function sectorShortLabel(sector: SiteWithNeighbors, index: number): string {
-  const name = sectorDisplayName(sector, index);
-  if (sector.azimuth !== undefined && !name.includes(`${sector.azimuth}°`)) {
-    return `${name} · ${sector.azimuth}°`;
   }
   return name;
 }
@@ -1988,61 +1974,6 @@ function MapView({
         <span>Tilt {camera.pitch.toFixed(0)}°</span>
       </div>
 
-      {/* Floating Re-Open Button when drawer is closed and a site is selected */}
-      {selectedSite && !drawerOpen && (
-        <button
-          onClick={() => setDrawerOpen(true)}
-          className="site-details-reopen-btn"
-          title="Open site details drawer"
-          type="button"
-        >
-          <span
-            className="dot"
-            style={{
-              background:
-                !singleIconMode && displaySiteObj?.isTarget && !displaySiteObj?.isSource
-                  ? "#ef4444"
-                  : "#13a38f",
-            }}
-          />
-          <strong>{selectedSite}</strong>
-          {selectedSectorData && selectedSiteSectors.length > 1 && (
-            <span style={{ fontSize: 11, color: "#0f766e", fontWeight: 600 }}>
-              {sectorShortLabel(selectedSectorData, 0)}
-            </span>
-          )}
-          {selectedNeighbors.length > 0 && (
-            <span style={{ fontSize: 11, color: "#64748b", fontWeight: 500, margin: "0 2px" }}>
-              {`${selectedNeighbors.length} neighbor${selectedNeighbors.length !== 1 ? "s" : ""} in beam`}
-            </span>
-          )}
-          <span className="badge">Details &rarr;</span>
-          <span
-            onClick={(e) => {
-              e.stopPropagation();
-              onSiteClickRef.current(null, null);
-            }}
-            title="Deselect"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 18,
-              height: 18,
-              borderRadius: "50%",
-              marginLeft: 4,
-              cursor: "pointer",
-              color: "#94a3b8",
-              fontSize: 14,
-              lineHeight: 1,
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f1f5f9")}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-          >
-            &times;
-          </span>
-        </button>
-      )}
 
       </div>
 
